@@ -1,0 +1,193 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
+#include <Windows.h>
+#include "map.h"
+
+// Вспомогательная функция для очистки консоли
+void clear_screen() {
+    system("cls");
+}
+
+char** create_map(int height, int width) {
+    char **map = (char**)malloc(height * sizeof(char*));
+    if (map == NULL) return NULL;
+    for (int i = 0; i < height; i++) {
+        map[i] = (char*)malloc(width * sizeof(char));
+        if (map[i] == NULL) return NULL;
+    }
+    return map;
+}
+
+void free_map(GameMap *map) {
+    if (map == NULL || map->grid == NULL) return;
+    for (int i = 0; i < map->height; i++) free(map->grid[i]);
+    free(map->grid);
+    map->grid = NULL;
+    printf("Память карты освобождена.\n");
+}
+
+void generate_map(GameMap *map, int d_x, int d_y) {
+    int t_chance = TREE_CHANCE;
+    int s_chance = STONE_CHANCE;
+    
+    // Влияние биома на генерацию
+    if (map->biome == BIOME_SWAMP) t_chance = 35; 
+    else if (map->biome == BIOME_RUINS) s_chance = 35; 
+    else if (map->biome == BIOME_CRYSTAL) { t_chance = 5; s_chance = 5; } 
+
+    for (int y = 0; y < map->height; y++) {
+        for (int x = 0; x < map->width; x++) {
+            if (y == 0 || y == map->height - 1 || x == 0 || x == map->width - 1) {
+                map->grid[y][x] = '#';
+            } else {
+                int r = rand() % 100;
+                if (r < t_chance) map->grid[y][x] = 'T';
+                else if (r < t_chance + s_chance) map->grid[y][x] = 'R';
+                else if (r < t_chance + s_chance + RUNE_CHANCE) map->grid[y][x] = '^';
+                else map->grid[y][x] = '.';
+            }
+        }
+    }
+    
+    map->grid[d_y][d_x] = 'D';
+    int found = 0, ux, uy, attempts = 0;
+    while (!found && attempts < 1000) {
+        ux = rand() % (map->width - 2) + 1;
+        uy = rand() % (map->height - 2) + 1;
+        if (map->grid[uy][ux] == '.') found = 1;
+        attempts++;
+    }
+    map->grid[uy][ux] = 'U';
+}
+
+void draw_map(GameMap *map, int hero_x, int hero_y) {
+    clear_screen();
+    
+    const char* biome_names[] = {"Редколесье", "Топь", "Каменные руины", "Кристальная пещера"};
+    printf("Этаж: %d | Локация: %s", map->current_floor, biome_names[map->biome]);
+    if (map->is_mapped) printf(" \033[32m[КАРТА ЗАРИСОВАНА]\033[0m");
+    printf("\n\n");
+
+    for (int y = 0; y < map->height; y++) {
+        for (int x = 0; x < map->width; x++) {
+            char cell = map->grid[y][x];
+            if (cell == '#') printf("\033[90m# \033[0m");
+            else if (cell == 'T') printf("\033[32mT \033[0m");
+            else if (cell == 'R') printf("\033[37mR \033[0m");
+            else if (cell == 'U') printf("\033[36mU \033[0m"); 
+            else if (cell == 'D') printf("\033[36mD \033[0m"); 
+            else if (cell == '^') printf("\033[35m^ \033[0m"); 
+            else if (cell == '@') printf("\033[33m@ \033[0m");
+            else printf(". ");
+        }
+        printf("\n");
+    }
+}
+
+void start_adventure(int *day, int *hour) {
+    GameMap map;
+    map.current_floor = 1;
+    map.is_mapped = 0;
+    map.biome = rand() % 4; // Выбор случайного биома
+
+    map.height = MAP_MIN_SIZE + rand() % (MAP_MAX_SIZE - MAP_MIN_SIZE + 1);
+    map.width = MAP_MIN_SIZE + rand() % (MAP_MAX_SIZE - MAP_MIN_SIZE + 1);
+    map.grid = create_map(map.height, map.width);
+    
+    if (map.grid == NULL) return;
+
+    int d_x = map.width / 2, d_y = map.height / 2;
+    generate_map(&map, d_x, d_y);
+    
+    int hero_x = d_x, hero_y = d_y;
+    // Ищем пустую клетку рядом с D для героя
+    if (map.grid[d_y][d_x + 1] == '.') hero_x = d_x + 1;
+    else if (map.grid[d_y][d_x - 1] == '.') hero_x = d_x - 1;
+    else if (map.grid[d_y + 1][d_x] == '.') hero_y = d_y + 1;
+    else if (map.grid[d_y - 1][d_x] == '.') hero_y = d_y - 1;
+    
+    map.grid[hero_y][hero_x] = '@';
+
+    while (1) {
+        draw_map(&map, hero_x, hero_y);
+        printf("\nW/A/S/D - шаг | M - зарисовать карту | Q - выход (только на D).\nВаш ход: ");
+        
+        char input = getchar();
+        int ch; while ((ch = getchar()) != '\n' && ch != EOF);
+
+        if (input == 'm' || input == 'M') {
+            if (map.is_mapped) {
+                printf("Этот этаж уже зарисован!\n");
+            } else {
+                map.is_mapped = 1;
+                printf("\033[32mВы зарисовали карту этого этажа!\033[0m\n");
+            }
+            printf("Нажмите Enter..."); getchar();
+            continue;
+        }
+
+        if (input == 'q' || input == 'Q') {
+            if (hero_x == d_x && hero_y == d_y) {
+                printf("Вы сбежали из подземелья!\n");
+                break;
+            } else {
+                printf("Выход только на лестнице D!\n"); getchar();
+                continue;
+            }
+        }
+
+        if (input >= 'A' && input <= 'Z') input += 32;
+        int new_x = hero_x, new_y = hero_y;
+        if (input == 'w') new_y--;
+        else if (input == 's') new_y++;
+        else if (input == 'a') new_x--;
+        else if (input == 'd') new_x++;
+        else continue;
+
+        char target = map.grid[new_y][new_x];
+        if (target == '#' || target == 'T' || target == 'R') {
+            printf("Препятствие!\n"); getchar();
+            continue;
+        }
+
+        // === ВОТ ТУТ МЫ СТИРАЕМ СТАРОГО ГЕРОЯ ===
+        if (hero_x == d_x && hero_y == d_y) {
+            map.grid[hero_y][hero_x] = 'D'; 
+        } else {
+            map.grid[hero_y][hero_x] = '.'; 
+        }
+        // ========================================
+
+        // Обработка руны (телепорт)
+        if (target == '^') {
+            map.grid[new_y][new_x] = '.';
+            int tx, ty, found = 0;
+            while(!found) {
+                tx = rand() % (map.width - 2) + 1;
+                ty = rand() % (map.height - 2) + 1;
+                if (map.grid[ty][tx] == '.') found = 1;
+            }
+            hero_x = tx; hero_y = ty;
+            map.grid[hero_y][hero_x] = '@';
+        } 
+        // Обработка лестницы вверх
+        else if (target == 'U') {
+            map.current_floor++;
+            map.is_mapped = 0; 
+            map.biome = rand() % 4;
+            
+            *hour += 1; 
+            d_x = new_x; d_y = new_y;
+            generate_map(&map, d_x, d_y);
+            hero_x = new_x; hero_y = new_y;
+            map.grid[hero_y][hero_x] = '@';
+            printf("Вы перешли на этаж %d.\n", map.current_floor);
+            getchar();
+        } else {
+            hero_x = new_x; hero_y = new_y;
+            map.grid[hero_y][hero_x] = '@';
+        }
+    }
+    free_map(&map);
+}

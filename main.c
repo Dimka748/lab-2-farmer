@@ -417,7 +417,6 @@ void free_map(char** map, int height) {
 }
 
 void generate_map(char** map, int height, int width, int d_x, int d_y) {
-    // 1. Заполняем всё стенами и случайностями
     for (int y = 0; y < height; y++) {
         for (int x = 0; x < width; x++) {
             if (y == 0 || y == height - 1 || x == 0 || x == width - 1) {
@@ -432,10 +431,8 @@ void generate_map(char** map, int height, int width, int d_x, int d_y) {
         }
     }
     
-    // 2. Принудительно ставим лестницу ВНИЗ (D)
     map[d_y][d_x] = 'D';
 
-    // 3. Ставим лестницу ВВЕРХ (U) в случайное свободное место
     int found = 0;
     int ux = 1, uy = 1;
     int attempts = 0;
@@ -492,7 +489,6 @@ void game_loop(char** map, int height, int width, int start_x, int start_y, int 
         while ((ch = getchar()) != '\n' && ch != EOF);
 
         if (input == 'q' || input == 'Q') {
-            // Если координаты героя совпадают с лестницей D — выходим
             if (hero_x == d_x && hero_y == d_y) {
                 printf("Вы спустились по лестнице и сбежали домой!\n");
                 break; 
@@ -530,14 +526,13 @@ void game_loop(char** map, int height, int width, int start_x, int start_y, int 
             continue;
         }
 
-        // Очищаем клетку, с которой уходит герой. Если это была D — оставляем D!
         if (hero_x == d_x && hero_y == d_y) {
             map[hero_y][hero_x] = 'D';
         } else {
             map[hero_y][hero_x] = '.';
         }
 
-        // ОБРАБОТКА РУНЫ ТЕЛЕПОРТАЦИИ
+        // телепорт
         if (target_cell == '^') {
             printf("\033[35mВы наступили на руну! Телепортация...\033[0m\n");
             map[new_y][new_x] = '.'; 
@@ -568,14 +563,13 @@ void game_loop(char** map, int height, int width, int start_x, int start_y, int 
             continue;
         }
 
-        // ОБРАБОТКА ЛЕСТНИЦЫ ВВЕРХ
         if (target_cell == 'U') {
             printf("\033[32mВы поднялись по лестнице на этаж выше!\033[0m\n");
             current_floor++; 
             hero_x = new_x;
             hero_y = new_y;
             
-            // На новом этаже D появляется ровно там, куда мы шагнули
+            // Координаты Д
             d_x = hero_x;
             d_y = hero_y;
             
@@ -606,13 +600,11 @@ void start_adventure(void) {
     char **map = create_map(height, width);
     if (map == NULL) return;
 
-    // D ставим в центр карты
     int d_x = width / 2;
     int d_y = height / 2;
 
     generate_map(map, height, width, d_x, d_y);
     
-    // Героя ставим РЯДОМ с D, чтобы лестницу было видно на экране!
     int hero_x = d_x;
     int hero_y = d_y;
 
@@ -628,5 +620,5 @@ void start_adventure(void) {
     free_map(map, height);
 
     printf("\nНажмите Enter, чтобы вернуться в меню...\n");
-    getchar();
+    getchar();  
 }

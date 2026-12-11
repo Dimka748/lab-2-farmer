@@ -44,7 +44,7 @@ int main(void) {
                 if (player == NULL) {
                     printf("Сначала создайте персонажа!\n");
                 } else {
-                    start_adventure(&day, &hour); 
+                    start_adventure(player, &day, &hour); // Теперь передаем игрока!
                 }
                 break;
         }

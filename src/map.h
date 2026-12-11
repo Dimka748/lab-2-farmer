@@ -1,6 +1,7 @@
 #ifndef MAP_H
 #define MAP_H
 
+#include "player.h" // <--- ЭТА СТРОКА ОБЯЗАТЕЛЬНА! Она подтягивает Player
 #include "utils.h"
 
 // Константы карты
@@ -10,27 +11,27 @@
 #define STONE_CHANCE 10
 #define RUNE_CHANCE 10
 
-// ТВОЙ ВАРИАНТ 6: Перечисление биомов
+// Вариант 6: Перечисление биомов
 typedef enum {
-    BIOME_WOODS = 0,  // Редколесье (обычный)
-    BIOME_SWAMP,      // Топь (шаг дороже)
-    BIOME_RUINS,      // Каменные руины (много камней)
-    BIOME_CRYSTAL     // Кристальная пещера (много золота)
+    BIOME_WOODS = 0,  
+    BIOME_SWAMP,      
+    BIOME_RUINS,      
+    BIOME_CRYSTAL     
 } Biome;
 
 // Структура карты
 typedef struct {
-    char **grid;      // Двумерный массив
+    char **grid;      
     int width;
     int height;
     int current_floor;
-    Biome biome;      // Текущий биом
-    int is_mapped;    // Зарисован ли этаж (0 или 1)
+    Biome biome;      
+    int is_mapped;    
 } GameMap;
 
-// Прототипы
+// Функции
 char** create_map(int height, int width);
 void free_map(GameMap *map);
-void start_adventure(int *day, int *hour);
+void start_adventure(Player *player, int *day, int *hour); // Теперь компилятор знает Player
 
 #endif

@@ -10,7 +10,6 @@ typedef enum {
     SLOT_COUNT
 } EquipSlot;
 
-
 typedef struct {
     char name[MAX_NAME_LEN];
     EquipSlot slot;
@@ -19,7 +18,6 @@ typedef struct {
     int is_equipped;
 } Equipment;
 
-
 typedef struct {
     char name[MAX_FARMER_NAME];
     int hp;
@@ -27,17 +25,14 @@ typedef struct {
     int stamina;
     int max_stamina;
     int gold;
-    
-
+    int inventory[INVENTORY_SIZE];
     Equipment equip_slots[SLOT_COUNT]; 
-    
-
     int maps_count; 
 } Player;
-
 
 Player* create_player(void);
 void free_player(Player *p);
 void show_player_card(Player *p, int day, int hour);
+void manage_equipment(Player *p);
 
 #endif

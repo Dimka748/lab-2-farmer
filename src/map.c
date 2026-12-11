@@ -4,10 +4,7 @@
 #include <Windows.h>
 #include "map.h"
 
-// Вспомогательная функция для очистки консоли
-void clear_screen() {
-    system("cls");
-}
+void clear_screen() { system("cls"); }
 
 char** create_map(int height, int width) {
     char **map = (char**)malloc(height * sizeof(char*));
@@ -31,10 +28,9 @@ void generate_map(GameMap *map, int d_x, int d_y) {
     int t_chance = TREE_CHANCE;
     int s_chance = STONE_CHANCE;
     
-    // Влияние биома на генерацию
-    if (map->biome == BIOME_SWAMP) t_chance = 35; 
-    else if (map->biome == BIOME_RUINS) s_chance = 35; 
-    else if (map->biome == BIOME_CRYSTAL) { t_chance = 5; s_chance = 5; } 
+    if (map->biome == BIOME_SWAMP) t_chance = 35;
+    else if (map->biome == BIOME_RUINS) s_chance = 35;
+    else if (map->biome == BIOME_CRYSTAL) { t_chance = 5; s_chance = 5; }
 
     for (int y = 0; y < map->height; y++) {
         for (int x = 0; x < map->width; x++) {
@@ -63,8 +59,6 @@ void generate_map(GameMap *map, int d_x, int d_y) {
 
 void draw_map(GameMap *map, Player *p, int *day, int *hour, int hero_x, int hero_y) {
     clear_screen();
-    
-    // HUD (Строка состояния)
     printf("HP: %d/%d | Stamina: %d/%d | Gold: %d | Этаж: %d | Время: %d:00\n", 
            p->hp, p->max_hp, p->stamina, p->max_stamina, p->gold, map->current_floor, *hour);
            
@@ -90,13 +84,8 @@ void draw_map(GameMap *map, Player *p, int *day, int *hour, int hero_x, int hero
 }
 
 void start_adventure(Player *player, int *day, int *hour) {
-    // Проверка допуска к походу
     if (player->stamina <= 0) {
         printf("\033[31mУ вас нет сил! Идите спать.\033[0m\n");
-        return;
-    }
-    if (*hour >= 2 && *hour < 8) {
-        printf("\033[31mСейчас ночь! Идите спать.\033[0m\n");
         return;
     }
 
@@ -114,12 +103,15 @@ void start_adventure(Player *player, int *day, int *hour) {
     int d_x = map.width / 2, d_y = map.height / 2;
     generate_map(&map, d_x, d_y);
     
-    int hero_x = d_x + 1, hero_y = d_y;
-    if (map.grid[hero_y][hero_x] != '.') { hero_x = d_x; hero_y = d_y + 1; } // Страховка
+    int hero_x = d_x, hero_y = d_y;
+    if (map.grid[hero_y][hero_x + 1] == '.') hero_x = d_x + 1;
+    else if (map.grid[hero_y][hero_x - 1] == '.') hero_x = d_x - 1;
+    else if (map.grid[hero_y + 1][hero_x] == '.') hero_y = d_y + 1;
+    else if (map.grid[hero_y - 1][hero_x] == '.') hero_y = d_y - 1;
+    
     map.grid[hero_y][hero_x] = '@';
 
     while (1) {
-        // Передаем игрока в отрисовку для HUD
         draw_map(&map, player, day, hour, hero_x, hero_y);
         printf("\nW/A/S/D - шаг | M - зарисовать (5 стамины) | Q - выход (только на D).\nВаш ход: ");
         
@@ -144,7 +136,7 @@ void start_adventure(Player *player, int *day, int *hour) {
             if (hero_x == d_x && hero_y == d_y) {
                 printf("Вы сбежали из подземелья!\n");
                 if (map.is_mapped) {
-                    player->maps_count++; // Забираем карту
+                    player->maps_count++;
                     printf("Вы забрали зарисованную карту с собой.\n");
                 }
                 break;
@@ -168,7 +160,6 @@ void start_adventure(Player *player, int *day, int *hour) {
             continue;
         }
 
-        // === ТРАТА СТАМИНЫ ===
         int stamina_cost = (map.biome == BIOME_SWAMP) ? 2 : 1;
         player->stamina -= stamina_cost;
         
@@ -177,14 +168,12 @@ void start_adventure(Player *player, int *day, int *hour) {
             printf("\033[31mВы упали без сил! Эвакуация... Забрали половину золота.\033[0m\n");
             player->gold /= 2;
             getchar();
-            break; // Выходим из приключения
+            break;
         }
 
-        // Стираем старого героя
         if (hero_x == d_x && hero_y == d_y) map.grid[hero_y][hero_x] = 'D'; 
         else map.grid[hero_y][hero_x] = '.';
 
-        // Обработка руны
         if (target == '^') {
             map.grid[new_y][new_x] = '.';
             int tx, ty, found = 0;
@@ -195,10 +184,7 @@ void start_adventure(Player *player, int *day, int *hour) {
             }
             hero_x = tx; hero_y = ty;
             map.grid[hero_y][hero_x] = '@';
-        } 
-        // Обработка лестницы вверх
-        else if (target == 'U') {
-            // Награда за этаж
+        } else if (target == 'U') {
             int reward = 10 * map.current_floor;
             if (map.biome == BIOME_CRYSTAL) reward *= 3;
             else if (map.biome == BIOME_RUINS) reward *= 2;
@@ -214,7 +200,7 @@ void start_adventure(Player *player, int *day, int *hour) {
             map.biome = rand() % 4;
             
             *hour += 1;
-            player->stamina -= 5; // Переход тратит 5 стамины
+            player->stamina -= 5;
             
             if (player->stamina <= 0) {
                 printf("\033[31mВы обессилели при переходе! Вас эвакуировали.\033[0m\n");
@@ -234,4 +220,20 @@ void start_adventure(Player *player, int *day, int *hour) {
         }
     }
     free_map(&map);
+}
+
+void sell_maps(Player *player) {
+    if (player == NULL) {
+        printf("Сначала создайте персонажа!\n");
+        return;
+    }
+    if (player->maps_count == 0) {
+        printf("У вас нет зарисованных карт для продажи.\n");
+        return;
+    }
+    int price = 50;
+    int total = player->maps_count * price;
+    printf("Вы продали %d карт по %d золота. Получено %d золота!\n", player->maps_count, price, total);
+    player->gold += total;
+    player->maps_count = 0;
 }

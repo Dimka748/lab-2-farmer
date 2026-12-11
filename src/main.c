@@ -20,7 +20,10 @@ int main(void) {
         printf("\n===== ВЕСЁЛЫЙ ФЕРМЕР =====\n");
         printf("[1] Создать / пересоздать персонажа\n");
         printf("[2] Карточка персонажа\n");
-        printf("[3] Отправиться в приключение\n");
+        printf("[3] Управление снаряжением\n");
+        printf("[4] Отправиться в приключение\n");
+        printf("[5] Продать зарисованные карты\n");
+        printf("[6] Отдохнуть (Лечь спать)\n");
         printf("[0] Выход\n");
         printf("===========================\n");
         
@@ -41,10 +44,24 @@ int main(void) {
                 show_player_card(player, day, hour);
                 break;
             case 3:
+                manage_equipment(player);
+                break;
+            case 4:
+                if (player == NULL) printf("Сначала создайте персонажа!\n");
+                else start_adventure(player, &day, &hour); 
+                break;
+            case 5:
+                sell_maps(player);
+                break;
+            case 6:
                 if (player == NULL) {
                     printf("Сначала создайте персонажа!\n");
                 } else {
-                    start_adventure(player, &day, &hour); // Теперь передаем игрока!
+                    day++; 
+                    hour = START_HOUR;
+                    player->hp = player->max_hp;
+                    player->stamina = player->max_stamina;
+                    printf("Вы хорошо выспались! День %d, 08:00.\n", day);
                 }
                 break;
         }

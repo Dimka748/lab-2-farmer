@@ -65,7 +65,6 @@ void draw_map(GameMap *map, Player *p, int *day, int *hour, int hero_x, int hero
     printf("HP: %d/%d | Stamina: %d/%d | Gold: %d | Этаж: %d | Время: %d:00\n", 
            p->hp, p->max_hp, p->stamina, p->max_stamina, p->gold, map->current_floor, *hour);
     
-    // Вариант 7: Вывод статусов кровотечения/оглушения
     if (p->bleed_turns > 0) printf("\033[31m[КРОВОТЕЧЕНИЕ: %d ходов (-%d HP/ход)]\033[0m ", p->bleed_turns, p->bleed_damage);
     if (p->is_stunned) printf("\033[33m[ОГЛУШЕН]\033[0m ");
     printf("\n");
@@ -162,9 +161,41 @@ void start_adventure(Player *player, int *day, int *hour) {
         else if (input == 'd') new_x++;
         else continue;
 
+        // Обработка кровотечения игрока
+        if (player->bleed_turns > 0) {
+            player->hp -= player->bleed_damage;
+            player->bleed_turns--;
+            char buf[100];
+            sprintf(buf, "Кровотечение: -%d HP! Осталось: %d", player->bleed_damage, player->bleed_turns);
+            strcpy(event_msg, buf);
+        }
+
+        if (player->hp <= 0) {
+            player->gold /= 2;
+            strcpy(event_msg, "Вы истекли кровью! Эвакуация...");
+            break;
+        }
+
         char target = map.grid[new_y][new_x];
+        
+        // Проверяем сущности
+        Entity *target_ent = NULL;
+        for (int i = 0; i < entity_count; i++) {
+            if (entities[i].is_alive && entities[i].x == new_x && entities[i].y == new_y) {
+                target_ent = &entities[i];
+                break;
+            }
+        }
+
+        if (target_ent != NULL) {
+            player->stamina -= 2;
+            if (player->stamina < 0) player->stamina = 0;
+            interact_with_entity(player, target_ent, &map, event_msg);
+            update_entities_effects(entities, entity_count);
+            continue;
+        }
+        
         if (target == '#' || target == 'T' || target == 'R' || target == 'M') {
-            // Заглушка: пока считаем это препятствием (полная логика будет на шаге 3)
             snprintf(event_msg, sizeof(event_msg), "Препятствие (%c)! (Бой/добыча в разработке)", target);
             continue;
         }
@@ -212,10 +243,10 @@ void start_adventure(Player *player, int *day, int *hour) {
                 break;
             }
 
-            free_entities(entities); // Очистка старого этажа!
+            free_entities(entities);
             d_x = new_x; d_y = new_y;
             generate_map(&map, d_x, d_y);
-            entities = generate_entities(&map, &entity_count); // Новая генерация
+            entities = generate_entities(&map, &entity_count);
 
             hero_x = new_x; hero_y = new_y;
             map.grid[hero_y][hero_x] = '@';

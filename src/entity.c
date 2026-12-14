@@ -3,9 +3,8 @@
 #include <string.h>
 #include "entity.h"
 
-// Генерация массива сущностей на карте
 Entity* generate_entities(GameMap *map, int *entity_count) {
-    int max_entities = (map->width * map->height) / 3; // ~33% площади под объекты
+    int max_entities = (map->width * map->height) / 3;
     Entity *entities = (Entity*)malloc(max_entities * sizeof(Entity));
     if (entities == NULL) return NULL;
     
@@ -15,7 +14,6 @@ Entity* generate_entities(GameMap *map, int *entity_count) {
         for (int x = 1; x < map->width - 1; x++) {
             char cell = map->grid[y][x];
             
-            // Если клетка не пустая и не является лестницей/руной/героем
             if (cell != '.' && cell != '#' && cell != 'U' && cell != 'D' && cell != '^' && cell != '@') {
                 if (*entity_count >= max_entities) break;
                 
@@ -32,13 +30,13 @@ Entity* generate_entities(GameMap *map, int *entity_count) {
                     e->hp = 10 + map->current_floor * 2; 
                     e->max_hp = e->hp;
                     e->attack = 0;
-                    e->drop_item_id = 1; // Дерево
+                    e->drop_item_id = 1;
                 } else if (cell == 'R') {
                     e->type = ENT_ROCK;
                     e->hp = 15 + map->current_floor * 3;
                     e->max_hp = e->hp;
                     e->attack = 0;
-                    e->drop_item_id = 2; // Камень
+                    e->drop_item_id = 2;
                 } else if (cell == 'M') {
                     e->type = ENT_MONSTER;
                     e->hp = 15 + map->current_floor * 5;
@@ -51,14 +49,13 @@ Entity* generate_entities(GameMap *map, int *entity_count) {
                     e->attack = 0;
                     e->drop_item_id = 0;
                 } else {
-                    continue; // Неизвестный символ
+                    continue;
                 }
-                
                 (*entity_count)++;
             }
         }
     }
-    printf("[DEBUG] Сгенерировано сущностей: %d. Память массива по адресу %p\n", *entity_count, (void*)entities);
+    printf("[DEBUG] Сгенерировано сущностей: %d. Память по адресу %p\n", *entity_count, (void*)entities);
     return entities;
 }
 
@@ -69,11 +66,88 @@ void free_entities(Entity *entities) {
     }
 }
 
-// Заглушки для Шага 3 (пока просто пустые)
 void interact_with_entity(Player *p, Entity *e, GameMap *map, char *event_msg) {
-    // Будет реализовано на Шаге 3
+    if (!e->is_alive) return;
+
+    if (e->type == ENT_HEAL) {
+        p->hp += 20; if (p->hp > p->max_hp) p->hp = p->max_hp;
+        p->stamina += 10; if (p->stamina > p->max_stamina) p->stamina = p->max_stamina;
+        e->is_alive = 0;
+        map->grid[e->y][e->x] = '.';
+        sprintf(event_msg, "Вы собрали ягоды (+20 HP, +10 Stamina).");
+        return;
+    }
+
+    int def = (e->type == ENT_MONSTER) ? (map->current_floor) : 0;
+    int damage = p->attack - (def / 2);
+    if (damage < 1) damage = 1;
+
+    int roll = rand() % 100;
+    if (roll < STUN_CHANCE) {
+        e->is_stunned = 1;
+        sprintf(event_msg, "Вы нанесли %d урона и ОГЛУШИЛИ цель!", damage);
+    } else if (roll < STUN_CHANCE + BLEED_CHANCE) {
+        e->bleed_damage = (damage * BLEED_PERCENT) / 100;
+        if (e->bleed_damage < 1) e->bleed_damage = 1;
+        e->bleed_turns = 3;
+        sprintf(event_msg, "Вы нанесли %d урона и вызвали КРОВОТЕЧЕНИЕ!", damage);
+    } else {
+        sprintf(event_msg, "Вы нанесли %d урона!", damage);
+    }
+
+    e->hp -= damage;
+
+    if (e->hp <= 0) {
+        e->is_alive = 0;
+        map->grid[e->y][e->x] = '.';
+        
+        if (e->type == ENT_MONSTER) {
+            int reward = 10 * map->current_floor;
+            p->gold += reward;
+            char buf[100];
+            sprintf(buf, " Монстр повержен! +%d золота.", reward);
+            strcat(event_msg, buf);
+        } else {
+            int placed = 0;
+            for (int i = 0; i < INVENTORY_SIZE; i++) {
+                if (p->inventory[i] == 0) {
+                    p->inventory[i] = e->drop_item_id;
+                    placed = 1;
+                    strcat(event_msg, " Ресурс в рюкзаке.");
+                    break;
+                }
+            }
+            if (!placed) strcat(event_msg, " Рюкзак полон!");
+        }
+        return;
+    }
+
+    if (e->type == ENT_MONSTER && e->hp > 0) {
+        if (e->is_stunned) {
+            strcat(event_msg, " Монстр оглушен!");
+            e->is_stunned = 0;
+        } else {
+            int monster_dmg = e->attack - (p->defense / 2);
+            if (monster_dmg < 1) monster_dmg = 1;
+            p->hp -= monster_dmg;
+            char buf[100];
+            sprintf(buf, " Монстр ударил на %d HP!", monster_dmg);
+            strcat(event_msg, buf);
+        }
+    }
 }
 
 void update_entities_effects(Entity *entities, int count) {
-    // Будет реализовано на Шаге 3
+    for (int i = 0; i < count; i++) {
+        if (!entities[i].is_alive) continue;
+        
+        if (entities[i].bleed_turns > 0) {
+            entities[i].hp -= entities[i].bleed_damage;
+            entities[i].bleed_turns--;
+            
+            if (entities[i].hp <= 0) {
+                entities[i].is_alive = 0;
+            }
+        }
+    }
 }

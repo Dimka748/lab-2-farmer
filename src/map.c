@@ -3,6 +3,7 @@
 #include <time.h>
 #include <Windows.h>
 #include "map.h"
+#include "entity.h"
 
 void clear_screen() { system("cls"); }
 
@@ -41,6 +42,8 @@ void generate_map(GameMap *map, int d_x, int d_y) {
                 if (r < t_chance) map->grid[y][x] = 'T';
                 else if (r < t_chance + s_chance) map->grid[y][x] = 'R';
                 else if (r < t_chance + s_chance + RUNE_CHANCE) map->grid[y][x] = '^';
+                else if (r < t_chance + s_chance + RUNE_CHANCE + MONSTER_CHANCE) map->grid[y][x] = 'M';
+                else if (r < t_chance + s_chance + RUNE_CHANCE + MONSTER_CHANCE + HEAL_CHANCE) map->grid[y][x] = '+';
                 else map->grid[y][x] = '.';
             }
         }
@@ -57,11 +60,16 @@ void generate_map(GameMap *map, int d_x, int d_y) {
     map->grid[uy][ux] = 'U';
 }
 
-void draw_map(GameMap *map, Player *p, int *day, int *hour, int hero_x, int hero_y) {
+void draw_map(GameMap *map, Player *p, int *day, int *hour, int hero_x, int hero_y, char *event_msg) {
     clear_screen();
     printf("HP: %d/%d | Stamina: %d/%d | Gold: %d | Этаж: %d | Время: %d:00\n", 
            p->hp, p->max_hp, p->stamina, p->max_stamina, p->gold, map->current_floor, *hour);
-           
+    
+    // Вариант 7: Вывод статусов кровотечения/оглушения
+    if (p->bleed_turns > 0) printf("\033[31m[КРОВОТЕЧЕНИЕ: %d ходов (-%d HP/ход)]\033[0m ", p->bleed_turns, p->bleed_damage);
+    if (p->is_stunned) printf("\033[33m[ОГЛУШЕН]\033[0m ");
+    printf("\n");
+
     const char* biome_names[] = {"Редколесье", "Топь", "Каменные руины", "Кристальная пещера"};
     printf("Локация: %s", biome_names[map->biome]);
     if (map->is_mapped) printf(" \033[32m[КАРТА ЗАРИСОВАНА]\033[0m");
@@ -76,11 +84,14 @@ void draw_map(GameMap *map, Player *p, int *day, int *hour, int hero_x, int hero
             else if (cell == 'U') printf("\033[36mU \033[0m"); 
             else if (cell == 'D') printf("\033[36mD \033[0m"); 
             else if (cell == '^') printf("\033[35m^ \033[0m"); 
+            else if (cell == 'M') printf("\033[31mM \033[0m");
+            else if (cell == '+') printf("\033[92m+ \033[0m");
             else if (cell == '@') printf("\033[33m@ \033[0m");
             else printf(". ");
         }
         printf("\n");
     }
+    printf("\nПоследнее событие: %s\n", event_msg);
 }
 
 void start_adventure(Player *player, int *day, int *hour) {
@@ -97,12 +108,14 @@ void start_adventure(Player *player, int *day, int *hour) {
     map.height = MAP_MIN_SIZE + rand() % (MAP_MAX_SIZE - MAP_MIN_SIZE + 1);
     map.width = MAP_MIN_SIZE + rand() % (MAP_MAX_SIZE - MAP_MIN_SIZE + 1);
     map.grid = create_map(map.height, map.width);
-    
     if (map.grid == NULL) return;
 
     int d_x = map.width / 2, d_y = map.height / 2;
     generate_map(&map, d_x, d_y);
     
+    int entity_count = 0;
+    Entity *entities = generate_entities(&map, &entity_count);
+
     int hero_x = d_x, hero_y = d_y;
     if (map.grid[hero_y][hero_x + 1] == '.') hero_x = d_x + 1;
     else if (map.grid[hero_y][hero_x - 1] == '.') hero_x = d_x - 1;
@@ -110,38 +123,33 @@ void start_adventure(Player *player, int *day, int *hour) {
     else if (map.grid[hero_y - 1][hero_x] == '.') hero_y = d_y - 1;
     
     map.grid[hero_y][hero_x] = '@';
+    char event_msg[256] = "Вы вошли в подземелье.";
 
     while (1) {
-        draw_map(&map, player, day, hour, hero_x, hero_y);
+        draw_map(&map, player, day, hour, hero_x, hero_y, event_msg);
         printf("\nW/A/S/D - шаг | M - зарисовать (5 стамины) | Q - выход (только на D).\nВаш ход: ");
         
         char input = getchar();
         int ch; while ((ch = getchar()) != '\n' && ch != EOF);
 
         if (input == 'm' || input == 'M') {
-            if (map.is_mapped) {
-                printf("Этот этаж уже зарисован!\n");
-            } else if (player->stamina < 5) {
-                printf("Не хватает стамины для картографии (нужно 5)!\n");
-            } else {
+            if (map.is_mapped) strcpy(event_msg, "Этот этаж уже зарисован!");
+            else if (player->stamina < 5) strcpy(event_msg, "Не хватает стамины для картографии!");
+            else {
                 player->stamina -= 5;
                 map.is_mapped = 1;
-                printf("\033[32mВы потратили 5 стамины и зарисовали карту!\033[0m\n");
+                strcpy(event_msg, "Вы зарисовали карту этого этажа!");
             }
-            printf("Нажмите Enter..."); getchar();
             continue;
         }
 
         if (input == 'q' || input == 'Q') {
             if (hero_x == d_x && hero_y == d_y) {
-                printf("Вы сбежали из подземелья!\n");
-                if (map.is_mapped) {
-                    player->maps_count++;
-                    printf("Вы забрали зарисованную карту с собой.\n");
-                }
+                if (map.is_mapped) player->maps_count++;
+                strcpy(event_msg, "Вы сбежали из подземелья!");
                 break;
             } else {
-                printf("Выход только на лестнице D!\n"); getchar();
+                strcpy(event_msg, "Выход только на лестнице D!");
                 continue;
             }
         }
@@ -155,19 +163,18 @@ void start_adventure(Player *player, int *day, int *hour) {
         else continue;
 
         char target = map.grid[new_y][new_x];
-        if (target == '#' || target == 'T' || target == 'R') {
-            printf("Препятствие!\n"); getchar();
+        if (target == '#' || target == 'T' || target == 'R' || target == 'M') {
+            // Заглушка: пока считаем это препятствием (полная логика будет на шаге 3)
+            snprintf(event_msg, sizeof(event_msg), "Препятствие (%c)! (Бой/добыча в разработке)", target);
             continue;
         }
 
         int stamina_cost = (map.biome == BIOME_SWAMP) ? 2 : 1;
         player->stamina -= stamina_cost;
-        
         if (player->stamina <= 0) {
             player->stamina = 0;
-            printf("\033[31mВы упали без сил! Эвакуация... Забрали половину золота.\033[0m\n");
             player->gold /= 2;
-            getchar();
+            strcpy(event_msg, "Вы упали без сил! Эвакуация...");
             break;
         }
 
@@ -184,41 +191,43 @@ void start_adventure(Player *player, int *day, int *hour) {
             }
             hero_x = tx; hero_y = ty;
             map.grid[hero_y][hero_x] = '@';
+            strcpy(event_msg, "Телепортация!");
         } else if (target == 'U') {
             int reward = 10 * map.current_floor;
             if (map.biome == BIOME_CRYSTAL) reward *= 3;
             else if (map.biome == BIOME_RUINS) reward *= 2;
             player->gold += reward;
             
-            if (map.is_mapped) {
-                player->maps_count++;
-                printf("Карта этажа сохранена!\n");
-            }
+            if (map.is_mapped) player->maps_count++;
 
             map.current_floor++;
             map.is_mapped = 0;
             map.biome = rand() % 4;
-            
             *hour += 1;
             player->stamina -= 5;
             
             if (player->stamina <= 0) {
-                printf("\033[31mВы обессилели при переходе! Вас эвакуировали.\033[0m\n");
                 player->gold /= 2;
+                strcpy(event_msg, "Вы обессилели при переходе!");
                 break;
             }
 
+            free_entities(entities); // Очистка старого этажа!
             d_x = new_x; d_y = new_y;
             generate_map(&map, d_x, d_y);
+            entities = generate_entities(&map, &entity_count); // Новая генерация
+
             hero_x = new_x; hero_y = new_y;
             map.grid[hero_y][hero_x] = '@';
-            printf("Этаж %d. Награда: %d золота.\n", map.current_floor, reward);
-            getchar();
+            snprintf(event_msg, sizeof(event_msg), "Этаж %d. Награда: %d золота.", map.current_floor, reward);
         } else {
             hero_x = new_x; hero_y = new_y;
             map.grid[hero_y][hero_x] = '@';
+            strcpy(event_msg, "Шаг сделан.");
         }
     }
+    
+    free_entities(entities);
     free_map(&map);
 }
 

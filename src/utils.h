@@ -14,6 +14,8 @@
 #define BLEED_PERCENT 20   // 20% урона в кровотечение
 #define STUN_CHANCE 15     // 15% шанс оглушить
 #define BLEED_CHANCE 15    // 15% шанс вызвать кровотечение
+#define MONSTER_CHANCE 10
+#define HEAL_CHANCE 10
 
 // ===== Прототипы =====
 int read_number(const char *text);

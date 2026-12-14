@@ -124,6 +124,10 @@ void start_adventure(Player *player, int *day, int *hour) {
     map.grid[hero_y][hero_x] = '@';
     char event_msg[256] = "Вы вошли в подземелье.";
 
+    int res_gathered = 0;
+    int mon_killed = 0;
+    int start_gold = player->gold;
+
     while (1) {
         draw_map(&map, player, day, hour, hero_x, hero_y, event_msg);
         printf("\nW/A/S/D - шаг | M - зарисовать (5 стамины) | Q - выход (только на D).\nВаш ход: ");
@@ -190,13 +194,13 @@ void start_adventure(Player *player, int *day, int *hour) {
         if (target_ent != NULL) {
             player->stamina -= 2;
             if (player->stamina < 0) player->stamina = 0;
-            interact_with_entity(player, target_ent, &map, event_msg);
+            interact_with_entity(player, target_ent, &map, event_msg, &res_gathered, &mon_killed);
             update_entities_effects(entities, entity_count);
             continue;
         }
         
         if (target == '#' || target == 'T' || target == 'R' || target == 'M') {
-            snprintf(event_msg, sizeof(event_msg), "Препятствие (%c)! (Бой/добыча в разработке)", target);
+            snprintf(event_msg, sizeof(event_msg), "Препятствие (%c)!", target);
             continue;
         }
 
@@ -258,6 +262,7 @@ void start_adventure(Player *player, int *day, int *hour) {
         }
     }
     
+    write_adventure_log(*day, map.current_floor, res_gathered, mon_killed, player->gold - start_gold);
     free_entities(entities);
     free_map(&map);
 }

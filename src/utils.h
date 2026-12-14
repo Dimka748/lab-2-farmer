@@ -9,16 +9,21 @@
 #define MAX_FARMER_NAME 32
 #define MAX_ITEMS 10
 #define MAX_NAME_LEN 32
+
+// ===== Боевые константы (ЛР6) =====
 #define BASE_ATTACK 5
 #define BASE_DEFENSE 2
-#define BLEED_PERCENT 20   // 20% урона в кровотечение
-#define STUN_CHANCE 15     // 15% шанс оглушить
-#define BLEED_CHANCE 15    // 15% шанс вызвать кровотечение
+#define BLEED_PERCENT 20
+#define STUN_CHANCE 15
+#define BLEED_CHANCE 15
+
+// ===== Шансы генерации =====
 #define MONSTER_CHANCE 10
 #define HEAL_CHANCE 10
 
 // ===== Прототипы =====
 int read_number(const char *text);
 void read_string(const char *prompt, char *buf, int size);
+void write_adventure_log(int day, int floor, int resources, int monsters, int gold_change);
 
 #endif

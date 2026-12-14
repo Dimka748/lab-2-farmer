@@ -29,7 +29,7 @@ typedef struct {
 
 Entity* generate_entities(GameMap *map, int *entity_count);
 void free_entities(Entity *entities);
-void interact_with_entity(Player *p, Entity *e, GameMap *map, char *event_msg);
+void interact_with_entity(Player *p, Entity *e, GameMap *map, char *event_msg, int *res_count, int *mon_count);
 void update_entities_effects(Entity *entities, int count);
 
 #endif

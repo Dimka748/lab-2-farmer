@@ -66,7 +66,7 @@ void free_entities(Entity *entities) {
     }
 }
 
-void interact_with_entity(Player *p, Entity *e, GameMap *map, char *event_msg) {
+void interact_with_entity(Player *p, Entity *e, GameMap *map, char *event_msg, int *res_count, int *mon_count) {
     if (!e->is_alive) return;
 
     if (e->type == ENT_HEAL) {
@@ -104,6 +104,7 @@ void interact_with_entity(Player *p, Entity *e, GameMap *map, char *event_msg) {
         if (e->type == ENT_MONSTER) {
             int reward = 10 * map->current_floor;
             p->gold += reward;
+            if (mon_count) (*mon_count)++;
             char buf[100];
             sprintf(buf, " Монстр повержен! +%d золота.", reward);
             strcat(event_msg, buf);
@@ -113,6 +114,7 @@ void interact_with_entity(Player *p, Entity *e, GameMap *map, char *event_msg) {
                 if (p->inventory[i] == 0) {
                     p->inventory[i] = e->drop_item_id;
                     placed = 1;
+                    if (res_count) (*res_count)++;
                     strcat(event_msg, " Ресурс в рюкзаке.");
                     break;
                 }

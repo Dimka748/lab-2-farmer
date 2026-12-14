@@ -15,6 +15,15 @@ Player* create_player(void) {
     p->max_stamina = 50; p->stamina = 50;
     p->gold = 0;
     p->maps_count = 0;
+
+    // ===== НОВЫЕ БОЕВЫЕ СТАТЫ =====
+    p->attack = BASE_ATTACK;
+    p->defense = BASE_DEFENSE;
+
+    // ===== ЭФФЕКТЫ =====
+    p->bleed_damage = 0;
+    p->bleed_turns = 0;
+    p->is_stunned = 0;
     
     for (int i = 0; i < SLOT_COUNT; i++) {
         p->equip_slots[i].is_equipped = 0;
@@ -41,6 +50,7 @@ void show_player_card(Player *p, int day, int hour) {
     printf("\n--- КАРТОЧКА ПЕРСОНАЖА ---\n");
     printf("Имя: %s\n", p->name);
     printf("HP: %d/%d | Выносливость: %d/%d\n", p->hp, p->max_hp, p->stamina, p->max_stamina);
+    printf("Атака: %d | Защита: %d\n", p->attack, p->defense);
     printf("Золото: %d | Карт: %d\n", p->gold, p->maps_count);
     printf("Время: День %d, %02d:00\n", day, hour);
     printf("--------------------------\n");

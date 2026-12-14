@@ -26,8 +26,17 @@ typedef struct {
     int max_stamina;
     int gold;
     int inventory[INVENTORY_SIZE];
-    Equipment equip_slots[SLOT_COUNT]; 
-    int maps_count; 
+    Equipment equip_slots[SLOT_COUNT];
+    int maps_count;
+
+    // ===== НОВОЕ ДЛЯ ЛР6 =====
+    int attack;
+    int defense;
+
+    // ===== ЭФФЕКТЫ (Вариант 7) =====
+    int bleed_damage;
+    int bleed_turns;
+    int is_stunned;
 } Player;
 
 Player* create_player(void);

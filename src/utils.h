@@ -9,6 +9,11 @@
 #define MAX_FARMER_NAME 32
 #define MAX_ITEMS 10
 #define MAX_NAME_LEN 32
+#define BASE_ATTACK 5
+#define BASE_DEFENSE 2
+#define BLEED_PERCENT 20   // 20% урона в кровотечение
+#define STUN_CHANCE 15     // 15% шанс оглушить
+#define BLEED_CHANCE 15    // 15% шанс вызвать кровотечение
 
 // ===== Прототипы =====
 int read_number(const char *text);

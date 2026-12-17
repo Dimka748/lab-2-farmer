@@ -74,6 +74,8 @@ void interact_with_entity(Player *p, Entity *e, GameMap *map, char *event_msg, i
         p->stamina += 10; if (p->stamina > p->max_stamina) p->stamina = p->max_stamina;
         e->is_alive = 0;
         map->grid[e->y][e->x] = '.';
+        p->stats.heals_collected++;
+        check_achievements(p);
         sprintf(event_msg, "Вы собрали ягоды (+20 HP, +10 Stamina).");
         return;
     }
@@ -81,6 +83,9 @@ void interact_with_entity(Player *p, Entity *e, GameMap *map, char *event_msg, i
     int def = (e->type == ENT_MONSTER) ? (map->current_floor) : 0;
     int damage = p->attack - (def / 2);
     if (damage < 1) damage = 1;
+
+    // Статистика макс. урона
+    if (damage > p->stats.max_damage_dealt) p->stats.max_damage_dealt = damage;
 
     int roll = rand() % 100;
     if (roll < STUN_CHANCE) {
@@ -104,6 +109,7 @@ void interact_with_entity(Player *p, Entity *e, GameMap *map, char *event_msg, i
         if (e->type == ENT_MONSTER) {
             int reward = 10 * map->current_floor;
             p->gold += reward;
+            p->stats.monsters_killed++;
             if (mon_count) (*mon_count)++;
             char buf[100];
             sprintf(buf, " Монстр повержен! +%d золота.", reward);
@@ -114,6 +120,7 @@ void interact_with_entity(Player *p, Entity *e, GameMap *map, char *event_msg, i
                 if (p->inventory[i] == 0) {
                     p->inventory[i] = e->drop_item_id;
                     placed = 1;
+                    p->stats.resources++;
                     if (res_count) (*res_count)++;
                     strcat(event_msg, " Ресурс в рюкзаке.");
                     break;
@@ -121,6 +128,7 @@ void interact_with_entity(Player *p, Entity *e, GameMap *map, char *event_msg, i
             }
             if (!placed) strcat(event_msg, " Рюкзак полон!");
         }
+        check_achievements(p);
         return;
     }
 
@@ -132,6 +140,10 @@ void interact_with_entity(Player *p, Entity *e, GameMap *map, char *event_msg, i
             int monster_dmg = e->attack - (p->defense / 2);
             if (monster_dmg < 1) monster_dmg = 1;
             p->hp -= monster_dmg;
+
+            // Статистика макс. полученного урона
+            if (monster_dmg > p->stats.max_damage_taken) p->stats.max_damage_taken = monster_dmg;
+
             char buf[100];
             sprintf(buf, " Монстр ударил на %d HP!", monster_dmg);
             strcat(event_msg, buf);
@@ -145,6 +157,7 @@ void interact_with_entity(Player *p, Entity *e, GameMap *map, char *event_msg, i
                 p->is_stunned = 1;
                 strcat(event_msg, " ВЫ ОГЛУШЕНЫ! Пропуск хода!");
             }
+            check_achievements(p);
         }
     }
 }

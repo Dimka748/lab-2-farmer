@@ -27,13 +27,20 @@ int save_player(Player *p) {
     }
     fprintf(f, "\n");
 
-    // Экипировка
+    // Экипировка (пустые имена пишем как EMPTY)
     for (int i = 0; i < SLOT_COUNT; i++) {
-        fprintf(f, "%s %d %d %d\n",
-                p->equip_slots[i].name,
-                p->equip_slots[i].bonus_hp,
-                p->equip_slots[i].bonus_stamina,
-                p->equip_slots[i].is_equipped);
+        if (strlen(p->equip_slots[i].name) == 0) {
+            fprintf(f, "EMPTY %d %d %d\n",
+                    p->equip_slots[i].bonus_hp,
+                    p->equip_slots[i].bonus_stamina,
+                    p->equip_slots[i].is_equipped);
+        } else {
+            fprintf(f, "%s %d %d %d\n",
+                    p->equip_slots[i].name,
+                    p->equip_slots[i].bonus_hp,
+                    p->equip_slots[i].bonus_stamina,
+                    p->equip_slots[i].is_equipped);
+        }
     }
 
     // Статистика
@@ -57,7 +64,7 @@ int save_player(Player *p) {
 int load_player(Player **p, int *day, int *hour) {
     FILE *f = fopen(SAVE_FILE, "r");
     if (f == NULL) {
-        printf("Файл сохранения %s не найден!\n", SAVE_FILE);
+        printf("ОШИБКА: файл %s не найден!\n", SAVE_FILE);
         return 0;
     }
 
@@ -68,19 +75,27 @@ int load_player(Player **p, int *day, int *hour) {
     }
 
     char buf[256];
-    if (fgets(buf, sizeof(buf), f) == NULL) { free(np); fclose(f); return 0; }
+    if (fgets(buf, sizeof(buf), f) == NULL) {
+        printf("ОШИБКА: файл пуст.\n");
+        free(np); fclose(f); return 0;
+    }
     buf[strcspn(buf, "\n")] = '\0';
     strcpy(np->name, buf);
 
     if (fscanf(f, "%d %d %d %d %d", &np->hp, &np->max_hp, &np->stamina, &np->max_stamina, &np->gold) != 5) {
+        printf("ОШИБКА: не читаются базовые статы.\n");
         free(np); fclose(f); return 0;
     }
     if (fscanf(f, "%d %d %d", &np->attack, &np->defense, &np->maps_count) != 3) {
+        printf("ОШИБКА: не читаются боевые статы.\n");
         free(np); fclose(f); return 0;
     }
 
     for (int i = 0; i < INVENTORY_SIZE; i++) {
-        if (fscanf(f, "%d", &np->inventory[i]) != 1) { free(np); fclose(f); return 0; }
+        if (fscanf(f, "%d", &np->inventory[i]) != 1) {
+            printf("ОШИБКА: не читается инвентарь.\n");
+            free(np); fclose(f); return 0;
+        }
     }
 
     for (int i = 0; i < SLOT_COUNT; i++) {
@@ -88,7 +103,11 @@ int load_player(Player **p, int *day, int *hour) {
                    &np->equip_slots[i].bonus_hp,
                    &np->equip_slots[i].bonus_stamina,
                    &np->equip_slots[i].is_equipped) != 4) {
+            printf("ОШИБКА: не читается экипировка.\n");
             free(np); fclose(f); return 0;
+        }
+        if (strcmp(np->equip_slots[i].name, "EMPTY") == 0) {
+            np->equip_slots[i].name[0] = '\0';
         }
     }
 
@@ -97,11 +116,13 @@ int load_player(Player **p, int *day, int *hour) {
                &np->stats.monsters_killed, &np->stats.max_floor,
                &np->stats.max_damage_dealt, &np->stats.max_damage_taken,
                &np->stats.min_floor_time, &np->stats.total_time) != 9) {
+        printf("ОШИБКА: не читается статистика.\n");
         free(np); fclose(f); return 0;
     }
 
     for (int i = 0; i < MAX_ACHIEVEMENTS; i++) {
         if (fscanf(f, "%d", &np->achievements[i].unlocked) != 1) {
+            printf("ОШИБКА: не читаются достижения.\n");
             free(np); fclose(f); return 0;
         }
     }

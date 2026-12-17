@@ -108,6 +108,8 @@ void start_adventure(Player *player, int *day, int *hour) {
         return;
     }
 
+    time_t session_start = time(NULL);
+
     GameMap map;
     map.current_floor = 1;
     map.is_mapped = 0;
@@ -132,6 +134,8 @@ void start_adventure(Player *player, int *day, int *hour) {
     else if (map.grid[d_y - 1][d_x] == '.') hero_y = d_y - 1;
     
     map.grid[hero_y][hero_x] = '@';
+
+    time_t floor_start = time(NULL);
 
     while (1) {
         if (player->is_stunned) {
@@ -196,12 +200,11 @@ void start_adventure(Player *player, int *day, int *hour) {
         else continue;
 
         char target = map.grid[new_y][new_x];
-        if (target == '#' ) {
+        if (target == '#') {
             printf("Препятствие!\n"); getchar();
             continue;
         }
 
-        // === ВЗАИМОДЕЙСТВИЕ С СУЩНОСТЬЮ ===
         char event_msg[256] = "";
         int res_count = 0, mon_count = 0;
         int entity_alive_here = 0;
@@ -217,14 +220,12 @@ void start_adventure(Player *player, int *day, int *hour) {
             printf("Нажмите Enter..."); getchar();
         }
 
-        // Если сущность на клетке всё ещё жива — герой не может туда встать
         if (entity_alive_here) {
             printf("Сущность жива, вы не можете пройти!\n");
             getchar();
             continue;
         }
 
-        // Трата стамины
         int stamina_cost = (map.biome == BIOME_SWAMP) ? 2 : 1;
         player->stamina -= stamina_cost;
         
@@ -236,11 +237,9 @@ void start_adventure(Player *player, int *day, int *hour) {
             break;
         }
 
-        // Стираем старого героя
         if (hero_x == d_x && hero_y == d_y) map.grid[hero_y][hero_x] = 'D'; 
         else map.grid[hero_y][hero_x] = '.';
 
-        // === ТИК КРОВОПУСКАНИЯ ИГРОКА ===
         if (player->bleed_turns > 0) {
             player->hp -= player->bleed_damage;
             player->bleed_turns--;
@@ -254,7 +253,6 @@ void start_adventure(Player *player, int *day, int *hour) {
             }
         }
 
-        // Обработка руны
         if (target == '^') {
             map.grid[new_y][new_x] = '.';
             int tx, ty, found = 0;
@@ -266,8 +264,16 @@ void start_adventure(Player *player, int *day, int *hour) {
             hero_x = tx; hero_y = ty;
             map.grid[hero_y][hero_x] = '@';
         } 
-        // Обработка лестницы вверх
         else if (target == 'U') {
+            long elapsed = (long)(time(NULL) - floor_start);
+            if (player->stats.min_floor_time == 0 || elapsed < player->stats.min_floor_time) {
+                player->stats.min_floor_time = (int)elapsed;
+            }
+            if (map.current_floor > player->stats.max_floor) {
+                player->stats.max_floor = map.current_floor;
+            }
+            floor_start = time(NULL);
+
             int reward = GOLD_MULTIPLIER * map.current_floor;
             if (map.biome == BIOME_CRYSTAL) reward *= 3;
             else if (map.biome == BIOME_RUINS) reward *= 2;
@@ -297,15 +303,18 @@ void start_adventure(Player *player, int *day, int *hour) {
             map.grid[hero_y][hero_x] = '@';
             printf("Этаж %d. Награда: %d золота.\n", map.current_floor, reward);
             getchar();
+            check_achievements(player);
         } else {
-            // Обычный шаг (или клетка с умершей сущностью — уже '.')
             hero_x = new_x; hero_y = new_y;
             map.grid[hero_y][hero_x] = '@';
         }
 
+        player->stats.steps++;
+        check_achievements(player);
         update_entities_effects(entities, entity_count);
     }
     
+    player->stats.total_time += (long)(time(NULL) - session_start);
     free_entities(entities);
     free_map(&map);
 }

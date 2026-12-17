@@ -5,17 +5,23 @@
 #include "utils.h"
 #include "player.h"
 #include "map.h"
+#include "save.h"
 
-int main(void) {
+int main(int argc, char *argv[]) {
     SetConsoleCP(65001);
     SetConsoleOutputCP(65001);
     srand(time(NULL));
-    
+
     Player *player = NULL;
     int day = START_DAY;
     int hour = START_HOUR;
-    int choice;
-    
+    int choice = -1;
+
+    if (argc > 1) {
+        printf("Загрузка профиля из файла: %s\n", argv[1]);
+        load_player(&player, &day, &hour);
+    }
+
     do {
         printf("\n===== ВЕСЁЛЫЙ ФЕРМЕР =====\n");
         printf("[1] Создать / пересоздать персонажа\n");
@@ -24,15 +30,42 @@ int main(void) {
         printf("[4] Отправиться в приключение\n");
         printf("[5] Продать зарисованные карты\n");
         printf("[6] Отдохнуть (Лечь спать)\n");
+        printf("[S] Сохранить персонажа\n");
+        printf("[L] Загрузить персонажа\n");
+        printf("[P] Показать статистику\n");
         printf("[0] Выход\n");
         printf("===========================\n");
-        
-        choice = read_number("Ваш выбор: ");
-        
+        printf("Ваш выбор: ");
+
+        char input[32];
+        if (fgets(input, sizeof(input), stdin) == NULL) continue;
+        input[strcspn(input, "\n")] = '\0';
+
+        if (input[0] == 's' || input[0] == 'S') {
+            save_player(player);
+            continue;
+        }
+        if (input[0] == 'l' || input[0] == 'L') {
+            printf("Попытка загрузки из %s...\n", SAVE_FILE);
+            if (load_player(&player, &day, &hour)) {
+                printf("Загрузка прошла успешно!\n");
+            } else {
+                printf("Загрузка НЕ удалась!\n");
+            }
+            continue;
+        }
+        if (input[0] == 'p' || input[0] == 'P') {
+            show_stats(player);
+            continue;
+        }
+
+        choice = atoi(input);
+
         switch (choice) {
             case 1:
                 if (player != NULL) {
                     if (read_number("Удалить старого? (1-Да, 0-Нет): ") == 1) {
+                        show_stats(player);
                         free_player(player); 
                         player = create_player();
                     }
@@ -67,6 +100,10 @@ int main(void) {
         }
     } while (choice != 0);
     
-    if (player != NULL) free_player(player);
+    if (player != NULL) {
+        printf("\n=== ИТОГОВАЯ СТАТИСТИКА ===\n");
+        show_stats(player);
+        free_player(player);
+    }
     return 0;
 }

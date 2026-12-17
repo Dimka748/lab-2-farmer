@@ -9,6 +9,7 @@
 #define TREE_CHANCE 15
 #define STONE_CHANCE 10
 #define RUNE_CHANCE 10
+#define GOLD_MULTIPLIER 10
 
 typedef enum {
     BIOME_WOODS = 0,

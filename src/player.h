@@ -28,8 +28,6 @@ typedef struct {
     int inventory[INVENTORY_SIZE];
     Equipment equip_slots[SLOT_COUNT];
     int maps_count;
-
-    // ===== НОВОЕ ДЛЯ ЛР6 =====
     int attack;
     int defense;
 

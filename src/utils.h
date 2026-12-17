@@ -10,7 +10,7 @@
 #define MAX_ITEMS 10
 #define MAX_NAME_LEN 32
 
-// ===== Боевые константы (ЛР6) =====
+// ===== Боевые константы  =====
 #define BASE_ATTACK 5
 #define BASE_DEFENSE 2
 #define BLEED_PERCENT 20
@@ -25,5 +25,9 @@
 int read_number(const char *text);
 void read_string(const char *prompt, char *buf, int size);
 void write_adventure_log(int day, int floor, int resources, int monsters, int gold_change);
+
+// ===== Константы ЛР7 =====
+#define MAX_ACHIEVEMENTS 10
+#define SAVE_FILE "save.txt"
 
 #endif

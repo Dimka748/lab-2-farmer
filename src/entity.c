@@ -135,6 +135,16 @@ void interact_with_entity(Player *p, Entity *e, GameMap *map, char *event_msg, i
             char buf[100];
             sprintf(buf, " Монстр ударил на %d HP!", monster_dmg);
             strcat(event_msg, buf);
+
+            int effect_roll = rand() % 100;
+            if (effect_roll < 25) {
+                p->bleed_damage = 2;
+                p->bleed_turns = 4;
+                strcat(event_msg, " ВЫ ИСТЕКАЕТЕ КРОВЬЮ (4 хода)!");
+            } else if (effect_roll < 40) {
+                p->is_stunned = 1;
+                strcat(event_msg, " ВЫ ОГЛУШЕНЫ! Пропуск хода!");
+            }
         }
     }
 }

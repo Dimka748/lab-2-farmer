@@ -20,8 +20,6 @@ typedef struct {
     int attack;
     int drop_item_id;
     int is_alive;
-
-    // Вариант 7
     int is_stunned;
     int bleed_damage;
     int bleed_turns;
